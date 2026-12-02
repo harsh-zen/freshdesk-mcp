@@ -506,8 +506,16 @@ async def create_ticket_reply(
         return response.json()
 
 @mcp.tool()
-async def create_ticket_note(ticket_id: int,body: str)-> Dict[str, Any]:
-    """Create a note for a ticket in Freshdesk."""
+async def create_ticket_note(
+    ticket_id: int,
+    body: str,
+    notify_emails: Optional[List[str]] = None,
+) -> Dict[str, Any]:
+    """Create a note for a ticket in Freshdesk.
+
+    notify_emails optionally lists agents to notify about the note.
+    Notification delivery to guest collaborators is not guaranteed.
+    """
     url = f"https://{FRESHDESK_DOMAIN}/api/v2/tickets/{ticket_id}/notes"
     headers = {
         "Authorization": f"Basic {base64.b64encode(f'{FRESHDESK_API_KEY}:X'.encode()).decode()}"
@@ -515,6 +523,8 @@ async def create_ticket_note(ticket_id: int,body: str)-> Dict[str, Any]:
     data = {
         "body": body
     }
+    if notify_emails is not None:
+        data["notify_emails"] = notify_emails
     async with httpx.AsyncClient() as client:
         response = await client.post(url, headers=headers, json=data)
         return response.json()
